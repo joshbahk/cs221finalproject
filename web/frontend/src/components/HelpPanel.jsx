@@ -20,6 +20,7 @@ const POINTS = [
 
 const BUTTONS = [
   [["cardDown", "cardUp"], "Show or hide the cards you know."],
+  [["moves"], "See every move so far."],
   [["restart"], "Start a new game."],
   [["speaker3"], "Change the volume."],
 ];
@@ -39,7 +40,7 @@ function CardList({ rows, className = "" }) {
 
 export function HelpPanel({ onClose }) {
   return (
-    <Dialog title="How to play" onClose={onClose}>
+    <Dialog title="How to Play" onClose={onClose}>
       <p>
         Finish with the <b>lowest total</b>. You start by seeing two of your
         four cards, so remember them.
@@ -47,9 +48,9 @@ export function HelpPanel({ onClose }) {
       <ol>
         <li>Take a card from the deck or the discard pile.</li>
         <li>Put it in place of one of yours, or throw it away. Cards from the discard pile must be kept.</li>
-        <li>Think you are lowest? Press <b>Call it!</b> instead of drawing. They get one last turn, then every card is turned over.</li>
+        <li>Think you are lowest? Press <b>Call It!</b> instead of drawing. They get one last turn, then every card is turned over.</li>
       </ol>
-      <h3>Special draws</h3>
+      <h3>Special Draws</h3>
       <CardList rows={POWERS} />
       <p>You can't skip these, even if you keep the card.</p>
       <h3>Points</h3>
@@ -63,7 +64,7 @@ export function HelpPanel({ onClose }) {
           </div>
         ))}
       </dl>
-      <button type="button" className="btn btn--main" onClick={onClose}>Got it</button>
+      <button type="button" className="btn btn--main" onClick={onClose}>Got It</button>
     </Dialog>
   );
 }

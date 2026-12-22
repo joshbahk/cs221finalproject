@@ -25,7 +25,7 @@ export function Bot({ id, name, thinking, saying }) {
     <div className="player">
       {/* Screen readers already get every move from the line under the table */}
       {saying && <span key={saying} className="bubble" aria-hidden="true">{saying}</span>}
-      <button type="button" className="character" aria-label={`Say hello to ${name}`} title={`Say hello to ${name}`} onClick={greet}>
+      <button type="button" className="character" aria-label={`Say hello to ${name}`} title={`Say Hello to ${name}`} onClick={greet}>
         {/* A new key starts the move over on every click */}
         <Face key={clicks} bot={id} active={thinking || greeting} className="player-face" />
       </button>

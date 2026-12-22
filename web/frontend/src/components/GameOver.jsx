@@ -9,7 +9,7 @@ export function GameOver({ scores, hands, bot, onAgain, onLobby }) {
   const [open, setOpen] = useState(false);
   const { you, opponent } = scores;
   const [outcome, title] =
-    you < opponent ? ["win", "You win!"] : you > opponent ? ["lose", "You lose"] : ["tie", "It's a tie"];
+    you < opponent ? ["win", "You Win!"] : you > opponent ? ["lose", "You Lose"] : ["tie", "It's a Tie"];
 
   useEffect(() => {
     const timer = setTimeout(() => setOpen(true), REVEAL);
@@ -26,8 +26,8 @@ export function GameOver({ scores, hands, bot, onAgain, onLobby }) {
             <div><dt>{bot}</dt><dd><MiniCards cards={hands.opponent} /></dd><dd className="score">{opponent}</dd></div>
           </dl>
           <div className="result-actions">
-            <button type="button" className="btn btn--main" onClick={onAgain}>Deal again</button>
-            <button type="button" className="btn" onClick={onLobby}>Change player</button>
+            <button type="button" className="btn btn--main" onClick={onAgain}>Deal Again</button>
+            <button type="button" className="btn" onClick={onLobby}>Change Player</button>
           </div>
         </Dialog>
       )}

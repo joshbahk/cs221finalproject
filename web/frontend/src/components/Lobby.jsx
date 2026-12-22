@@ -4,10 +4,15 @@ export function Lobby({ agent, onChange, onDeal, busy }) {
   return (
     <main className="lobby">
       <h1 className="title">Cambio</h1>
-      <p className="lobby-line">Four cards. Two you know. Get the lowest total.</p>
+      <p className="lobby-credits">by Josh, Gabi, Adam, and Rachel.</p>
       <AgentSelector selected={agent} onChange={onChange} />
-      <button type="button" className="btn btn--main btn--big" onClick={() => onDeal(agent)} disabled={busy}>
-        Deal the cards
+      <button
+        type="button"
+        className="btn btn--main btn--big"
+        onClick={() => onDeal(agent)}
+        disabled={busy}
+      >
+        Deal the Cards
       </button>
     </main>
   );

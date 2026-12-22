@@ -16,7 +16,7 @@ export function You() {
   };
   return (
     <div className="player">
-      <button type="button" className="character" aria-label="Change your character" title="Change your character" onClick={change}>
+      <button type="button" className="character" aria-label="Change your character" title="Change Your Character" onClick={change}>
         <Face bot={LOOKS[look]} className="player-face" />
       </button>
       <span className="player-name">You</span>
