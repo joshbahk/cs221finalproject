@@ -22,8 +22,8 @@ export function GameOver({ scores, hands, bot, onAgain, onLobby }) {
       {open && (
         <Dialog title={title} className={`result result--${outcome}`}>
           <dl className="scores">
-            <div><dt>You</dt><dd>{you}</dd><dd><MiniCards cards={hands.you} /></dd></div>
-            <div><dt>{bot}</dt><dd>{opponent}</dd><dd><MiniCards cards={hands.opponent} /></dd></div>
+            <div><dt>You</dt><dd><MiniCards cards={hands.you} /></dd><dd className="score">{you}</dd></div>
+            <div><dt>{bot}</dt><dd><MiniCards cards={hands.opponent} /></dd><dd className="score">{opponent}</dd></div>
           </dl>
           <div className="result-actions">
             <button type="button" className="btn btn--main" onClick={onAgain}>Deal again</button>
