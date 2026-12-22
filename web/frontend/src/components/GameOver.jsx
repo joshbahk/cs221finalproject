@@ -24,7 +24,6 @@ export function GameOver({ scores, bot, onAgain, onLobby }) {
             <div><dt>You</dt><dd>{you}</dd></div>
             <div><dt>{bot}</dt><dd>{opponent}</dd></div>
           </dl>
-          <p>Lowest wins.</p>
           <div className="result-actions">
             <button type="button" className="btn btn--main" onClick={onAgain}>Deal again</button>
             <button type="button" className="btn" onClick={onLobby}>Change player</button>
