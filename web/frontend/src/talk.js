@@ -12,7 +12,9 @@ const LINES = {
     think: "Hmm...",
     draw_deck: "New card!",
     draw_discard: ({ card }) =>
-      card === "king" ? "Wow, how royal!" : `Ooh, that ${card}!`,
+      card === "king" || card === "queen" || card === "jack"
+        ? `Wow, how royal! A ${card}!`
+        : `Ooh, that ${card}!`,
     replace_self: ({ card }) =>
       card ? `That ${card} is mine!` : "I'll keep it!",
     discard_drawn: "I'm going to let this one go!",
