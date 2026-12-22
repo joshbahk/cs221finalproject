@@ -45,7 +45,7 @@ function describe({ by, kind, view: next }, bot, before) {
     peek_opponent: [`${who} peeked at one of ${other} cards.`, [null]],
     blind_swap: [`${who} traded cards without looking.`, [null, null]],
     king_swap: [`${who} traded cards, then looked at both.`, [null, null]],
-    call_cambio: [`${who} knocked. One last turn!`, []],
+    call_cambio: [`${who} called it. One last turn!`, []],
   }[kind];
   return { text, cards };
 }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Dialog } from "./Dialog";
+import { MiniCards } from "./MiniCards";
 
 const REVEAL = 1100; // time to see the cards turn over before the result pops up
 
-/** The final scores. The card stays until you deal again or change player. */
-export function GameOver({ scores, bot, onAgain, onLobby }) {
+/** The final scores and hands. The card stays until you deal again or change player. */
+export function GameOver({ scores, hands, bot, onAgain, onLobby }) {
   const [open, setOpen] = useState(false);
   const { you, opponent } = scores;
   const [outcome, title] =
@@ -21,8 +22,8 @@ export function GameOver({ scores, bot, onAgain, onLobby }) {
       {open && (
         <Dialog title={title} className={`result result--${outcome}`}>
           <dl className="scores">
-            <div><dt>You</dt><dd>{you}</dd></div>
-            <div><dt>{bot}</dt><dd>{opponent}</dd></div>
+            <div><dt>You</dt><dd>{you}</dd><dd><MiniCards cards={hands.you} /></dd></div>
+            <div><dt>{bot}</dt><dd>{opponent}</dd><dd><MiniCards cards={hands.opponent} /></dd></div>
           </dl>
           <div className="result-actions">
             <button type="button" className="btn btn--main" onClick={onAgain}>Deal again</button>

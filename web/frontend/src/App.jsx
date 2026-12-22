@@ -26,8 +26,8 @@ function instruction({ busy, thinking, shown, log, bot, legal, pick }) {
   const can = (kind) => legal.some((a) => a.kind === kind);
   if (can("draw_deck") || can("draw_discard"))
     return can("call_cambio")
-      ? "Take a card, or knock if you think you're lowest."
-      : `${bot} knocked. This is your last turn!`;
+      ? "Take a card, or call it if you think you're lowest."
+      : `${bot} called it. This is your last turn!`;
   if (can("discard_drawn")) return "Swap it with one of yours, or discard it.";
   if (can("replace_self")) return "Swap it with one of your cards.";
   if (can("peek_self")) return "Peek: turn over one of your cards.";
@@ -184,14 +184,14 @@ function Game() {
               lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.me}
               onTap={tap} onDrop={trading ? dropTrade : undefined} />
             <button type="button" className="btn knock" disabled={!knock} onClick={() => play(knock)}>
-              Knock
+              Call it!
             </button>
           </section>
         </div>
       </main>
 
       {done ? (
-        <GameOver scores={game.scores} bot={bot} onAgain={() => g.deal(game.agent)} onLobby={g.openLobby} />
+        <GameOver scores={game.scores} hands={game.hands} bot={bot} onAgain={() => g.deal(game.agent)} onLobby={g.openLobby} />
       ) : (
         <p className="prompt" role="status">
           {instruction({ busy, thinking: g.thinking, shown, log: g.log, bot, legal, pick })}

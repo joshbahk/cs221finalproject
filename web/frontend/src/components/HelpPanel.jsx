@@ -47,7 +47,7 @@ export function HelpPanel({ onClose }) {
       <ol>
         <li>Take a card from the deck or the discard pile.</li>
         <li>Put it in place of one of yours, or throw it away. Cards from the discard pile must be kept.</li>
-        <li>Think you are lowest? Knock instead of drawing. They get one last turn, then every card is turned over.</li>
+        <li>Think you are lowest? Press <b>Call it!</b> instead of drawing. They get one last turn, then every card is turned over.</li>
       </ol>
       <h3>Special draws</h3>
       <CardList rows={POWERS} />
