@@ -5,6 +5,7 @@ import { Card } from "./components/Card";
 import { Dialog } from "./components/Dialog";
 import { Flight } from "./components/Flight";
 import { You } from "./components/You";
+import { Bot } from "./components/Bot";
 import { VolumeButton } from "./components/VolumeButton";
 import { GameOver } from "./components/GameOver";
 import { Hand } from "./components/Hand";
@@ -12,7 +13,6 @@ import { HelpPanel } from "./components/HelpPanel";
 import { Lobby } from "./components/Lobby";
 import { MiniCards } from "./components/MiniCards";
 import { Pixel } from "./components/Pixel";
-import { Face } from "./components/Face";
 import { Spot } from "./components/Spot";
 import { useGame } from "./useGame";
 
@@ -144,10 +144,7 @@ function Game() {
       <main className="felt">
         <div className="play">
           <section className="side" aria-label={`${bot}'s cards`}>
-            <div className="player">
-              <Face bot={game.agent} active={g.thinking} className="player-face" />
-              <span className="player-name">{bot}</span>
-            </div>
+            <Bot id={game.agent} name={bot} thinking={g.thinking} />
             <Hand owner="opp" cards={theirs} known={view.opponent_cards} up={isUp(theirs)} hidden={hidden}
               lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.opp}
               onTap={tap} onDrop={trading ? dropTrade : undefined} />

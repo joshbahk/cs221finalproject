@@ -170,7 +170,7 @@ const HELLOS = {
   montecarlo: { wave: "triangle", notes: [[659, 0, 0.12], [494, 0.11, 0.2]] }, // Dreamer drifts down
 };
 
-export function scheduleHello(ctx, bot) {
+export function scheduleHello(ctx, bot, out = ctx.destination) {
   const { wave, notes } = HELLOS[bot];
   for (const [pitch, start, length] of notes) {
     const at = ctx.currentTime + start;
@@ -181,15 +181,41 @@ export function scheduleHello(ctx, bot) {
     // Square waves sound much louder than triangles at the same level
     volume.gain.setValueAtTime(wave === "square" ? 0.09 : 0.26, at);
     volume.gain.exponentialRampToValueAtTime(0.001, at + length);
-    tone.connect(volume).connect(ctx.destination);
+    tone.connect(volume).connect(out);
     tone.start(at);
     tone.stop(at + length);
   }
 }
 
-export function hello(bot) {
-  if (LEVELS[level].effects && wake()) scheduleHello(context, bot);
+/** Your character changing: a soft pop, at its own pitch for each look. */
+const POPS = [392, 440, 494, 587];
+
+export function schedulePop(ctx, look, out = ctx.destination) {
+  const at = ctx.currentTime;
+  const tone = ctx.createOscillator();
+  const volume = ctx.createGain();
+  tone.frequency.setValueAtTime(POPS[look], at);
+  tone.frequency.exponentialRampToValueAtTime(POPS[look] * 1.8, at + 0.05);
+  volume.gain.setValueAtTime(0.001, at);
+  volume.gain.exponentialRampToValueAtTime(0.22, at + 0.008);
+  volume.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
+  tone.connect(volume).connect(out);
+  tone.start(at);
+  tone.stop(at + 0.1);
 }
+
+let voice = null; // the last character sound, so quick clicks replace it
+
+function speak(play) {
+  if (!LEVELS[level].effects || !wake()) return;
+  voice?.gain.setTargetAtTime(0, context.currentTime, 0.006);
+  voice = context.createGain();
+  voice.connect(context.destination);
+  play(voice);
+}
+
+export const hello = (bot) => speak((out) => scheduleHello(context, bot, out));
+export const pop = (look) => speak((out) => schedulePop(context, look, out));
 
 /** Plays a paper sound after `delay` ms. Returns a function that stops it. */
 export function paper(kind, delay = 0) {

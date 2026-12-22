@@ -71,11 +71,14 @@
   --cw: calc(var(--ch) * 0.72);
 }
 .side { display: grid; grid-template-columns: var(--side) auto var(--side); column-gap: 10px; align-items: center; justify-items: center; }
+/* The bot sits on the right, diagonally across from you, and holds its drawn card on the left */
+.side:first-child .player { order: 1; }
+.side:first-child .bot-held { order: -1; }
 .player { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .player-face { width: clamp(48px, calc(var(--ch) * 0.65), 104px); }
-.you { padding: 0; border: 0; background: none; cursor: pointer; }
-.you:hover { translate: 0 -2px; }
-.you:active { translate: 0 2px; }
+.character { padding: 0; border: 0; background: none; cursor: pointer; }
+.character:hover { translate: 0 -2px; }
+.character:active { translate: 0 2px; }
 .player-name { font: 400 clamp(25px, calc(var(--ch) * 0.28), 36px)/1 "Jersey 10", monospace; }
 .hand { display: grid; grid-template-columns: repeat(2, var(--cw)); gap: calc(var(--ch) * 0.12); }
 .middle { display: flex; gap: calc(var(--ch) * 0.12); align-items: flex-start; }

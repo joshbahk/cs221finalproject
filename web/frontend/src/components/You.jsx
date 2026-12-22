@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { pop } from "../sounds";
 import { Face } from "./Face";
 
 const LOOKS = ["you-1", "you-2", "you-3", "you-4"];
@@ -11,10 +12,11 @@ export function You() {
     const next = (look + 1) % LOOKS.length;
     localStorage.setItem(KEY, LOOKS[next]);
     setLook(next);
+    pop(next);
   };
   return (
     <div className="player">
-      <button type="button" className="you" aria-label="Change your character" title="Change your character" onClick={change}>
+      <button type="button" className="character" aria-label="Change your character" title="Change your character" onClick={change}>
         <Face bot={LOOKS[look]} className="player-face" />
       </button>
       <span className="player-name">You</span>
