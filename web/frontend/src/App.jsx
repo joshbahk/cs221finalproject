@@ -144,7 +144,7 @@ function Game() {
       <main className="felt">
         <div className="play">
           <section className="side" aria-label={`${bot}'s cards`}>
-            <Bot id={game.agent} name={bot} thinking={g.thinking} />
+            <Bot id={game.agent} name={bot} thinking={g.thinking} saying={g.saying} />
             <Hand owner="opp" cards={theirs} known={view.opponent_cards} up={isUp(theirs)} hidden={hidden}
               lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.opp}
               onTap={tap} onDrop={trading ? dropTrade : undefined} />

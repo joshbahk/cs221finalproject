@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BOTS } from "./bots";
 import { smash } from "./sounds";
+import { say } from "./talk";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
@@ -69,6 +70,7 @@ export function useGame() {
   const [botHeld, setBotHeld] = useState(null);
   const [lifted, setLifted] = useState(null); // card the bot is peeking at
   const [knock, setKnock] = useState(false);
+  const [saying, setSaying] = useState(null); // stays up until you move
 
   const busyRef = useRef(false);
   const viewRef = useRef(null);
@@ -216,10 +218,14 @@ export function useGame() {
     async (state) => {
       const bot = BOTS[state.agent].name;
       let held = null;
+      if (!state.done && state.observation.turn === 1) setSaying(say(state.agent, "think"));
       while (!state.done && state.observation.turn === 1) {
         setThinking(true);
         const [reply] = await Promise.all([post("/bot"), wait(550)]);
         setThinking(false);
+        const { kind, params } = reply.event;
+        const card = kind === "draw_discard" ? viewRef.current.discard_top : held?.card;
+        setSaying(say(state.agent, kind, { card, slot: params.opp_slot ?? params.slot }));
         held = await actOut(reply.event, bot, held);
         state = reply.state;
       }
@@ -240,6 +246,7 @@ export function useGame() {
       } catch (err) {
         setError(err.message);
         setThinking(false);
+        setSaying(null);
         setShown([]);
         // Get back in step with the server so the game can go on.
         await call("/state").then(settle, () => {});
@@ -254,6 +261,7 @@ export function useGame() {
   const act = useCallback(
     (action, fromRect) =>
       run(async () => {
+        setSaying(null);
         const { event, state } = await post("/action", action);
         await actOut(event, BOTS[state.agent].name, null, fromRect);
         return runBot(state);
@@ -267,6 +275,7 @@ export function useGame() {
         const state = await post(`/reset?agent=${agent}`);
         const spots = [0, 1, 2, 3].flatMap((i) => [`me-${i}`, `opp-${i}`]);
         setLog([]);
+        setSaying(null);
         setShown([]);
         setGame(state);
         show({ ...state.observation, phase: "moving" });
@@ -310,7 +319,7 @@ export function useGame() {
 
   return {
     game, view, phase, error, busy, thinking, log,
-    flights, hidden, shown, botHeld, lifted, knock,
+    flights, hidden, shown, botHeld, lifted, knock, saying,
     act, deal, load,
     openLobby: () => setPhase("lobby"),
     clearError: () => setError(null),
