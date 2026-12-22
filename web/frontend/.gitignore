@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Full-size music; the game uses the small copy in public/sounds
+*.wav
