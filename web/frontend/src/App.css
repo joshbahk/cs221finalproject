@@ -73,6 +73,8 @@
 .side { display: grid; grid-template-columns: var(--side) auto var(--side); column-gap: 10px; align-items: center; justify-items: center; }
 .player { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .player-face { width: clamp(48px, calc(var(--ch) * 0.65), 104px); }
+.you:hover { translate: 0 -2px; }
+.you:active { translate: 0 2px; }
 .player-name { font: 400 clamp(25px, calc(var(--ch) * 0.28), 36px)/1 "Jersey 10", monospace; }
 .hand { display: grid; grid-template-columns: repeat(2, var(--cw)); gap: calc(var(--ch) * 0.12); }
 .middle { display: flex; gap: calc(var(--ch) * 0.12); align-items: flex-start; }
@@ -192,7 +194,7 @@
 }
 
 /* Narrow windows: the top bar takes two rows */
-@media (max-width: 760px) {
+@media (max-width: 640px), (max-width: 760px) and (max-aspect-ratio: 3/2) {
   .table { min-height: 560px; }
 }
 @media (max-width: 560px) {

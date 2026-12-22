@@ -4,6 +4,7 @@ import { readCard } from "./cards";
 import { Card } from "./components/Card";
 import { Dialog } from "./components/Dialog";
 import { Flight } from "./components/Flight";
+import { You } from "./components/You";
 import { VolumeButton } from "./components/VolumeButton";
 import { GameOver } from "./components/GameOver";
 import { Hand } from "./components/Hand";
@@ -181,9 +182,7 @@ function Game() {
             </section>
 
           <section className="side" aria-label="Your cards">
-            <div className="player">
-              <span className="player-name">You</span>
-            </div>
+            <You />
             <Hand owner="me" cards={mine} known={view.my_cards} up={isUp(mine)} hidden={hidden}
               lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.me}
               onTap={tap} onDrop={trading ? dropTrade : undefined} />
