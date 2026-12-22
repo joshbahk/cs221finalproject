@@ -11,9 +11,11 @@ const LINES = {
   random: {
     think: "Hmm...",
     draw_deck: "New card!",
-    draw_discard: ({ card }) => `Ooh, that ${card}!`,
-    replace_self: ({ card }) => (card ? `That ${card} is mine!` : "I'll keep it!"),
-    discard_drawn: "Nope!",
+    draw_discard: ({ card }) =>
+      card === "king" ? "Wow, how royal!" : `Ooh, that ${card}!`,
+    replace_self: ({ card }) =>
+      card ? `That ${card} is mine!` : "I'll keep it!",
+    discard_drawn: "I'm going to let this one go!",
     peek_self: "Quick peek!",
     peek_opponent: ({ spot }) => `Show me your ${spot}!`,
     blind_swap: ({ spot }) => `Swap for your ${spot}!`,
@@ -24,7 +26,8 @@ const LINES = {
     think: "Let me think.",
     draw_deck: "I'll draw.",
     draw_discard: ({ card }) => `I can use that ${card}.`,
-    replace_self: ({ card }) => (card ? `The ${card} stays.` : "This one stays."),
+    replace_self: ({ card }) =>
+      card ? `The ${card} stays.` : "This one stays.",
     discard_drawn: "I don't need it.",
     peek_self: "Checking my card.",
     peek_opponent: ({ spot }) => `What's your ${spot}?`,
@@ -36,7 +39,8 @@ const LINES = {
     think: "Hmm...",
     draw_deck: "One more...",
     draw_discard: ({ card }) => `That ${card} looks nice.`,
-    replace_self: ({ card }) => (card ? `I'll hold that ${card}.` : "I'll hold on to it."),
+    replace_self: ({ card }) =>
+      card ? `I'll hold that ${card}.` : "I'll hold on to it.",
     discard_drawn: "Not for me.",
     peek_self: "What was this one?",
     peek_opponent: ({ spot }) => `Can I see your ${spot}?`,
