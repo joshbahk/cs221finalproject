@@ -3,6 +3,7 @@ import { Dialog } from "./Dialog";
 
 const REVEAL = 1100; // time to see the cards turn over before the result pops up
 
+/** The final scores. The card stays until you deal again or change player. */
 export function GameOver({ scores, bot, onAgain, onLobby }) {
   const [open, setOpen] = useState(false);
   const { you, opponent } = scores;
@@ -16,11 +17,9 @@ export function GameOver({ scores, bot, onAgain, onLobby }) {
 
   return (
     <>
-      <p className="prompt">
-        <button type="button" className="btn" onClick={() => setOpen(true)}>Show result</button>
-      </p>
+      <p className="prompt" /> {/* keeps the table the same size */}
       {open && (
-        <Dialog title={title} className={`result result--${outcome}`} onClose={() => setOpen(false)}>
+        <Dialog title={title} className={`result result--${outcome}`}>
           <dl className="scores">
             <div><dt>You</dt><dd>{you}</dd></div>
             <div><dt>{bot}</dt><dd>{opponent}</dd></div>
@@ -30,7 +29,6 @@ export function GameOver({ scores, bot, onAgain, onLobby }) {
             <button type="button" className="btn btn--main" onClick={onAgain}>Deal again</button>
             <button type="button" className="btn" onClick={onLobby}>Change player</button>
           </div>
-          <button type="button" className="bot-corner" aria-label="Close and see the table" onClick={() => setOpen(false)}>X</button>
         </Dialog>
       )}
     </>

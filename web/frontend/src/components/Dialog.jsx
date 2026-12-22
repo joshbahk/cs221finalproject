@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+/** Leave out `onClose` for a dialog that can only be left through its own buttons. */
 export function Dialog({ title, className = "", onClose, children }) {
   const ref = useRef(null);
   const heading = useRef(null);
@@ -15,11 +16,13 @@ export function Dialog({ title, className = "", onClose, children }) {
       ref={ref}
       className={`dialog ${className}`}
       aria-label={title}
+      closedby={onClose ? undefined : "none"}
+      onKeyDown={(e) => !onClose && e.key === "Escape" && e.preventDefault()}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        onClose?.();
       }}
-      onClick={(e) => e.target === ref.current && onClose()}
+      onClick={(e) => e.target === ref.current && onClose?.()}
     >
       <div className="dialog-body">
         <h2 ref={heading} tabIndex={-1}>{title}</h2>
