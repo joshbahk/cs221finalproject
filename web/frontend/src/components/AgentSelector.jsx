@@ -1,78 +1,18 @@
-import { useState } from "react";
+import { BOTS } from "../bots";
+import { Face } from "./Face";
 
-export function AgentSelector({ selected, onChange, onStart, gameInProgress }) {
-  const [pendingAgent, setPendingAgent] = useState(selected);
-  const [showConfirm, setShowConfirm] = useState(false);
-
-  const handleAgentClick = (a) => {
-    setPendingAgent(a);
-    if (gameInProgress) {
-      setShowConfirm(true);
-    } else {
-      onChange(a);
-      onStart(a);
-    }
-  };
-
-  const handleNewGame = () => {
-    if (gameInProgress) {
-      setShowConfirm(true);
-    } else {
-      onChange(pendingAgent);
-      onStart(pendingAgent);
-    }
-  };
-
-  const handleConfirm = () => {
-    setShowConfirm(false);
-    onChange(pendingAgent);
-    onStart(pendingAgent);
-  };
-
-  const handleCancel = () => {
-    setShowConfirm(false);
-    setPendingAgent(selected);
-  };
-
-  const agents = ["random", "expectimax", "montecarlo"];
-
+export function AgentSelector({ selected, onChange }) {
   return (
-    <>
-      <div className="agent-selector">
-        <p className="hand-label">Opponent</p>
-        <div className="agent-options">
-          {agents.map((a) => (
-            <button
-              key={a}
-              className={`agent-btn ${pendingAgent === a ? "agent-btn--active" : ""}`}
-              onClick={() => handleAgentClick(a)}
-            >
-              {a}
-            </button>
-          ))}
-        </div>
-        <button className="reset-btn" onClick={handleNewGame}>
-          New Game
-        </button>
-      </div>
-
-      {showConfirm && (
-        <div className="modal-overlay">
-          <div className="modal">
-            <p className="modal-message">
-              Start a new game? Your current game will be lost.
-            </p>
-            <div className="modal-actions">
-              <button className="action-btn" onClick={handleConfirm}>
-                Yes, new game
-              </button>
-              <button className="action-btn" onClick={handleCancel}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    <div className="bots" role="radiogroup" aria-label="Choose who to play">
+      {Object.entries(BOTS).map(([id, bot]) => (
+        <label key={id} className={`bot ${selected === id ? "bot--on" : ""}`}>
+          <input type="radio" name="bot" value={id} checked={selected === id} onChange={() => onChange(id)} />
+          <Face bot={id} active={selected === id} className="bot-face" />
+          <span className="bot-name">{bot.name}</span>
+          <span className="bot-level">{bot.level}</span>
+          <span className="bot-about">{bot.about}</span>
+        </label>
+      ))}
+    </div>
   );
 }

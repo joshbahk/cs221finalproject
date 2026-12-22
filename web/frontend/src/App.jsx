@@ -1,101 +1,232 @@
-import { useGame } from "./useGame";
-import { Hand } from "./components/Hand";
-import { TableCenter } from "./components/TableCenter";
-import { ActionPanel } from "./components/ActionPanel";
-import { GameLog } from "./components/GameLog";
-import { AgentSelector } from "./components/AgentSelector";
+import { useState } from "react";
+import { BOTS } from "./bots";
+import { readCard } from "./cards";
+import { Card } from "./components/Card";
+import { Dialog } from "./components/Dialog";
+import { Flight } from "./components/Flight";
 import { GameOver } from "./components/GameOver";
+import { Hand } from "./components/Hand";
 import { HelpPanel } from "./components/HelpPanel";
+import { Lobby } from "./components/Lobby";
+import { Face } from "./components/Face";
+import { Spot } from "./components/Spot";
+import { useGame } from "./useGame";
 
-import "./App.css";
+const isHandSpot = (spot) => /^(me|opp)-\d$/.test(spot ?? "");
+const spotIndex = (spot) => Number(spot.split("-")[1]);
+
+function instruction({ busy, thinking, shown, log, bot, legal, pick }) {
+  if (thinking) return `${bot} is thinking...`;
+  if (shown.length) return "Memorize it! Tap a card when you're ready.";
+  if (busy) return log[0] ?? "";
+  const can = (kind) => legal.some((a) => a.kind === kind);
+  if (can("draw_deck") || can("draw_discard"))
+    return can("call_cambio")
+      ? "Take a card, or knock if you think you're lowest."
+      : `${bot} knocked. This is your last turn!`;
+  if (can("discard_drawn")) return "Swap it with one of yours, or discard it.";
+  if (can("replace_self")) return "Swap it with one of your cards.";
+  if (can("peek_self")) return "Peek: turn over one of your cards.";
+  if (can("peek_opponent")) return `Spy: turn over one of ${bot}'s cards.`;
+  if (pick.me != null) return `Now pick one of ${bot}'s cards.`;
+  if (pick.opp != null) return "Now pick one of your cards.";
+  return `Trade: drag one of your cards onto one of ${bot}'s.`;
+}
 
 export default function App() {
-  const {
-    game,
-    loading,
-    error,
-    setError,
-    log,
-    acting,
-    selectedAgent,
-    setSelectedAgent,
-    takeAction,
-    reset,
-  } = useGame();
+  const g = useGame();
+  const [agent, setAgent] = useState("random");
+  const [panel, setPanel] = useState(null); // help | log | leave
+  const [pick, setPick] = useState({});
+  const [openHand, setOpenHand] = useState(false);
 
-  if (loading) return <p style={{ padding: 32 }}>Loading...</p>;
-  if (error)
+  if (g.phase === "loading")
     return (
-      <p style={{ padding: 32 }}>Error: {error} — is the backend running?</p>
+      <main className="lobby">
+        <h1 className="title">Cambio</h1>
+        <p className="lobby-line" role="status">{g.error ?? "Shuffling..."}</p>
+        {g.error && <button type="button" className="btn btn--main" onClick={g.load}>Try again</button>}
+      </main>
     );
 
-  if (game.done)
+  const help = panel === "help" && <HelpPanel onClose={() => setPanel(null)} />;
+
+  if (g.phase === "lobby")
     return (
-      <div className="game">
-        <div className="game-header">
-          <h1>Cambio</h1>
-          <AgentSelector
-            selected={selectedAgent}
-            onChange={setSelectedAgent}
-            onStart={reset}
-          />
-          <HelpPanel />
-        </div>
-        <GameOver scores={game.scores} onReset={() => reset(selectedAgent)} />
-      </div>
+      <>
+        <Lobby agent={agent} onChange={setAgent} onDeal={g.deal} onHelp={() => setPanel("help")} busy={g.busy} />
+        {g.error && <p className="toast" role="alert">{g.error}</p>}
+        {help}
+      </>
     );
 
-  const { observation } = game;
-  const gameInProgress = !game.done && game.observation.turn_count > 0;
-  const replaceActions = game.legal_actions.filter(
-    (a) => a.kind === "replace_self",
-  );
-  const selectableSlots = replaceActions.map((a) => a.params.slot);
-  const handleSlotSelect = (slot) => {
-    const action = replaceActions.find((a) => a.params.slot === slot);
-    if (action) takeAction(action);
+  const { game, view, busy, shown, hidden } = g;
+  const bot = BOTS[game.agent].name;
+  const done = game.done && !busy;
+  const legal = busy || game.done ? [] : game.legal_actions;
+  const find = (kind, match = () => true) => legal.find((a) => a.kind === kind && match(a.params));
+  const trading = legal.some((a) => a.params.my_slot !== undefined);
+  const held = view.turn === 0 && view.phase.startsWith("after_draw") ? view.drawn_card : null;
+
+  const mine = done ? game.hands.you : view.my_cards;
+  const theirs = done ? game.hands.opponent : view.opponent_cards;
+  const isUp = (cards) => (spot) =>
+    done || shown.includes(spot) || (openHand && !hidden.includes(spot) && !!cards[spotIndex(spot)]);
+
+  const play = (action, rect) => {
+    if (!action) return;
+    setPick({});
+    g.act(action, rect);
   };
-  const panelActions = game.legal_actions.filter(
-    (a) => a.kind !== "replace_self",
-  );
+  const trade = (my, opp, rect) =>
+    play(legal.find((a) => a.params.my_slot === my && a.params.opp_slot === opp), rect);
+
+  /** The move that touching this spot would make, if there is one. */
+  const moveFor = (spot) => {
+    if (spot === "deck") return find("draw_deck");
+    if (spot === "discard") return find("draw_discard") ?? find("discard_drawn");
+    if (!isHandSpot(spot)) return undefined;
+    const at = (p) => p.slot === spotIndex(spot);
+    return spot.startsWith("me")
+      ? (find("replace_self", at) ?? find("peek_self", at))
+      : find("peek_opponent", at);
+  };
+  const active = (spot) => shown.includes(spot) || trading || !!moveFor(spot);
+
+  const tap = (spot) => {
+    if (shown.length) return g.skip();
+    if (trading) {
+      if (!isHandSpot(spot)) return;
+      const side = spot.startsWith("me") ? "me" : "opp";
+      const next = { ...pick, [side]: pick[side] === spotIndex(spot) ? undefined : spotIndex(spot) };
+      if (next.me != null && next.opp != null) trade(next.me, next.opp);
+      else setPick(next);
+      return;
+    }
+    const move = moveFor(spot);
+    if (move) play(move);
+  };
+  const dropHeld = (target, rect) => {
+    const move = target && moveFor(target);
+    if (move) play(move, rect);
+  };
+  const dropTrade = (from, target, rect) => {
+    if (!isHandSpot(target)) return;
+    if (from.startsWith("me") === target.startsWith("me")) return;
+    const [my, opp] = from.startsWith("me") ? [from, target] : [target, from];
+    trade(spotIndex(my), spotIndex(opp), from.startsWith("me") ? rect : undefined);
+  };
+  const pull = (spot) =>
+    find(spot === "deck" ? "draw_deck" : "draw_discard")
+      ? (target, rect) => play(moveFor(spot), rect)
+      : undefined;
+
+  const knock = find("call_cambio");
+  const leave = () => (game.done ? g.openLobby() : setPanel("leave"));
 
   return (
-    <div className="game">
-      <div className="game-header">
-        <h1>Cambio</h1>
-        <AgentSelector
-          selected={selectedAgent}
-          onChange={setSelectedAgent}
-          onStart={reset}
-          gameInProgress={gameInProgress}
-        />
-        <HelpPanel />
-      </div>
-      {error && (
-        <div className="error-banner">
-          ⚠️ {error}
-          <button className="error-dismiss" onClick={() => setError(null)}>
-            ✕
+    <div className={`table ${g.knock ? "table--knock" : ""}`}>
+      <header className="bar">
+        <h1 className="title title--small">Cambio</h1>
+        <label className="toggle">
+          <input type="checkbox" checked={openHand} onChange={(e) => setOpenHand(e.target.checked)} />
+          Show cards I know
+        </label>
+        <button type="button" className="btn" onClick={() => setPanel("log")}>Moves</button>
+        <button type="button" className="btn" onClick={() => setPanel("help")}>Help</button>
+        <button type="button" className="btn" onClick={leave} disabled={busy}>New game</button>
+      </header>
+
+      <main className="felt">
+        <section className="side" aria-label={`${bot}'s cards`}>
+          <div className="player">
+            <Face bot={game.agent} active={g.thinking} className="player-face" />
+            <span className="player-name">{bot}</span>
+          </div>
+          <Hand owner="opp" cards={theirs} known={view.opponent_cards} up={isUp(theirs)} hidden={hidden}
+            lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.opp}
+            onTap={tap} onDrop={trading ? dropTrade : undefined} />
+          <div className="bot-held" data-spot="opp-held">
+            {g.botHeld && <Card card={g.botHeld.card} up={!!g.botHeld.card} />}
+          </div>
+        </section>
+
+        {done ? (
+          <GameOver scores={game.scores} bot={bot} onAgain={() => g.deal(game.agent)} onLobby={g.openLobby} />
+        ) : (
+          <section className="middle" aria-label="Deck and discard pile">
+            <div className="pile">
+              <Spot id="deck" label={`Deck, ${view.deck_size} cards`} className="deck" active={active("deck") && !trading}
+                onTap={() => tap("deck")} onDrop={pull("deck")}>
+                {view.deck_size > 0 && <Card />}
+              </Spot>
+              <span className="pile-name">Deck {view.deck_size}</span>
+            </div>
+            <div className="pile">
+              <Spot id="held" label={held ? `You are holding the ${readCard(held).name}` : "Your drawn card goes here"}
+                className={held ? "holding" : "holding holding--empty"} active={!!held && !busy}
+                onDrop={held && !busy ? dropHeld : undefined}>
+                {held && <Card card={held} up />}
+              </Spot>
+              <span className="pile-name">{held ? "In your hand" : ""}</span>
+            </div>
+            <div className="pile">
+              <Spot id="discard" label={view.discard_top ? `Discard pile, ${readCard(view.discard_top).name}` : "Discard pile, empty"}
+                active={active("discard") && !trading} onTap={() => tap("discard")} onDrop={pull("discard")}>
+                {view.discard_top && <Card card={view.discard_top} up />}
+              </Spot>
+              <span className="pile-name">Discard</span>
+            </div>
+          </section>
+        )}
+
+        <section className="side" aria-label="Your cards">
+          <div className="player">
+            <span className="player-name">You</span>
+          </div>
+          <Hand owner="me" cards={mine} known={view.my_cards} up={isUp(mine)} hidden={hidden}
+            lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.me}
+            onTap={tap} onDrop={trading ? dropTrade : undefined} />
+          <button type="button" className="btn knock" disabled={!knock} onClick={() => play(knock)}>
+            Knock
           </button>
-        </div>
+        </section>
+      </main>
+
+      {!done && (
+        <p className="prompt" role="status">
+          {instruction({ busy, thinking: g.thinking, shown, log: g.log, bot, legal, pick })}
+        </p>
       )}
-      <Hand cards={observation.opponent_cards} label="Opponent" />
-      <TableCenter
-        discardTop={observation.discard_top}
-        deckSize={observation.deck_size}
-      />
-      <Hand
-        cards={observation.my_cards}
-        label="You"
-        selectableSlots={selectableSlots}
-        onSelectSlot={handleSlotSelect}
-      />
-      <ActionPanel
-        actions={panelActions}
-        onAction={takeAction}
-        acting={acting}
-      />
-      <GameLog log={log} />
+
+      {g.knock && <div className="shout" aria-hidden="true">Cambio!</div>}
+      <div className="air" aria-hidden="true">
+        {g.flights.map((f) => <Flight key={f.id} {...f} />)}
+      </div>
+
+      {g.error && (
+        <p className="toast" role="alert">
+          {g.error}
+          <button type="button" className="btn" onClick={g.clearError}>OK</button>
+        </p>
+      )}
+      {help}
+      {panel === "log" && (
+        <Dialog title="Moves so far" onClose={() => setPanel(null)}>
+          {g.log.length === 0 && <p>Nothing yet. New moves will show up here.</p>}
+          <ol className="log" reversed>{g.log.map((line, i) => <li key={g.log.length - i}>{line}</li>)}</ol>
+          <button type="button" className="btn btn--main" onClick={() => setPanel(null)}>Close</button>
+        </Dialog>
+      )}
+      {panel === "leave" && (
+        <Dialog title="Start a new game?" onClose={() => setPanel(null)}>
+          <p>This game will be lost.</p>
+          <div className="result-actions">
+            <button type="button" className="btn btn--main" onClick={() => { setPanel(null); setPick({}); g.openLobby(); }}>New game</button>
+            <button type="button" className="btn" onClick={() => setPanel(null)}>Keep playing</button>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

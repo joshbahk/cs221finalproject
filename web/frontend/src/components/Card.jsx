@@ -1,36 +1,21 @@
-const SUIT_SYMBOLS = { H: "♥", D: "♦", C: "♣", S: "♠" };
-const RED_SUITS = new Set(["H", "D"]);
+import { readCard } from "../cards";
+import { Pixel } from "./Pixel";
 
-export function Card({ card }) {
-  if (!card)
-    return (
-      <div className="card card--hidden">
-        <span>?</span>
-      </div>
-    );
-
-  if (card === "JOKER")
-    return (
-      <div className="card card--joker">
-        <span className="card-corner-rank">🃏</span>
-        <span className="card-center-suit">🃏</span>
-      </div>
-    );
-
-  const rank = card.slice(0, -1);
-  const suitKey = card.slice(-1);
-  const suit = SUIT_SYMBOLS[suitKey] || suitKey;
-  const isRed = RED_SUITS.has(suitKey);
-
+/** A two-sided card. `up` decides which side you see; changing it flips it. */
+export function Card({ card, up = false }) {
+  const face = card && readCard(card);
   return (
-    <div className={`card ${isRed ? "card--red" : "card--black"}`}>
-      <div className="card-corner card-corner--top">
-        <span className="card-corner-rank">{rank}</span>
-      </div>
-      <span className="card-center-suit">{suit}</span>
-      <div className="card-corner card-corner--bottom">
-        <span className="card-corner-rank">{rank}</span>
-      </div>
-    </div>
+    <span className={`card ${up && face ? "card--up" : ""}`}>
+      <span className="card-side card-back" />
+      <span className={`card-side card-face ${face?.red ? "card-face--red" : ""}`}>
+        {face && (
+          <>
+            <span className="card-rank">{face.rank}</span>
+            <Pixel art={face.art} className="card-art" />
+            <span className="card-note">{face.note}</span>
+          </>
+        )}
+      </span>
+    </span>
   );
 }

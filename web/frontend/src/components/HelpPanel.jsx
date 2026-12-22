@@ -1,56 +1,37 @@
-import { useState } from "react";
+import { Dialog } from "./Dialog";
 
-const CARD_POWERS = [
-  { cards: "7, 8", power: "Peek at one of your own cards" },
-  { cards: "9, 10", power: "Peek at one of the opponent's cards" },
-  {
-    cards: "J, Q",
-    power: "Blind swap — swap any card with opponent without looking",
-  },
-  { cards: "Black K", power: "King swap — look at both cards before swapping" },
-  { cards: "Red K", power: "No power, but worth -1 point" },
-  { cards: "Joker", power: "Worth 0 points" },
+const POWERS = [
+  ["7, 8", "Peek at one of your own cards."],
+  ["9, 10", "Spy on one of theirs."],
+  ["J, Q", "Trade one of yours for one of theirs, without looking."],
+  ["Black K", "Trade one of yours for one of theirs, then see both."],
 ];
 
-export function HelpPanel() {
-  const [open, setOpen] = useState(false);
-
+export function HelpPanel({ onClose }) {
   return (
-    <>
-      <button className="help-btn" onClick={() => setOpen(true)}>
-        ?
-      </button>
-
-      {open && (
-        <div className="modal-overlay">
-          <div className="modal modal--wide">
-            <h2 className="modal-title">How to Play</h2>
-            <p className="help-text">
-              Try to have the lowest total card value. Draw a card each turn and
-              either swap it with one in your hand or discard it. Call Cambio
-              when you think you have the lowest hand — everyone else gets one
-              more turn.
-            </p>
-            <h3 className="help-subtitle">Card Powers</h3>
-            <div className="help-table">
-              {CARD_POWERS.map((row, i) => (
-                <div key={i} className="help-row">
-                  <span className="help-cards">{row.cards}</span>
-                  <span className="help-power">{row.power}</span>
-                </div>
-              ))}
-            </div>
-            <h3 className="help-subtitle">Scoring</h3>
-            <p className="help-text">
-              Ace = 1 · Number cards = face value · J/Q/Black K = 10 · Red K =
-              -1 · Joker = 0
-            </p>
-            <button className="action-btn" onClick={() => setOpen(false)}>
-              Got it
-            </button>
+    <Dialog title="How to play" onClose={onClose}>
+      <p>
+        Finish with the <b>lowest total</b>. You start by seeing two of your
+        four cards, so remember them.
+      </p>
+      <ol>
+        <li>Take a card from the deck or the discard pile.</li>
+        <li>Put it in place of one of yours, or throw it away. Cards from the discard pile must be kept.</li>
+        <li>Think you are lowest? Knock instead of drawing. They get one last turn, then every card is turned over.</li>
+      </ol>
+      <h3>Drawing these does something extra</h3>
+      <dl>
+        {POWERS.map(([cards, power]) => (
+          <div key={cards}>
+            <dt>{cards}</dt>
+            <dd>{power}</dd>
           </div>
-        </div>
-      )}
-    </>
+        ))}
+      </dl>
+      <p>These happen whether you keep the card or not, and you can't skip them.</p>
+      <h3>Points</h3>
+      <p>Red K is -1, Joker 0, Ace 1, numbers as shown, J, Q and black K are 10.</p>
+      <button type="button" className="btn btn--main" onClick={onClose}>Got it</button>
+    </Dialog>
   );
 }

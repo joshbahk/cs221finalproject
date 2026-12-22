@@ -1,25 +1,14 @@
-export function GameOver({ scores, onReset }) {
-  const youWon = scores.you < scores.opponent;
-  const tied = scores.you === scores.opponent;
-
+export function GameOver({ scores, bot, onAgain, onLobby }) {
+  const { you, opponent } = scores;
+  const result = you < opponent ? "You win!" : you > opponent ? `${bot} wins` : "It's a tie";
   return (
-    <div className="game-over">
-      <h2 className="game-over-result">
-        {tied ? "Tie!" : youWon ? "You win!" : "You lose"}
-      </h2>
-      <div className="game-over-scores">
-        <div className="score-item">
-          <span className="hand-label">You</span>
-          <span className="score-value">{scores.you}</span>
-        </div>
-        <div className="score-item">
-          <span className="hand-label">Opponent</span>
-          <span className="score-value">{scores.opponent}</span>
-        </div>
+    <section className="result" aria-live="polite">
+      <h2>{result}</h2>
+      <p>You {you}, {bot} {opponent}. Lowest wins.</p>
+      <div className="result-actions">
+        <button type="button" className="btn btn--main" onClick={onAgain}>Deal again</button>
+        <button type="button" className="btn" onClick={onLobby}>Change player</button>
       </div>
-      <button className="reset-btn" onClick={onReset}>
-        Play Again
-      </button>
-    </div>
+    </section>
   );
 }
