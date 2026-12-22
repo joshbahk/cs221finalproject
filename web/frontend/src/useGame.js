@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BOTS } from "./bots";
+import { smash } from "./sounds";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
@@ -28,20 +29,25 @@ const post = (path, body) =>
     body: body && JSON.stringify(body),
   });
 
-function describe({ by, kind }, bot) {
+/**
+ * One line for the Moves list. Only cards everyone saw on the discard pile are
+ * shown; `null` draws a face-down card, so the list never does your remembering.
+ */
+function describe({ by, kind, view: next }, bot, before) {
   const [who, own, other] =
     by === 0 ? ["You", "your", "their"] : [bot, "their", "your"];
-  return {
-    draw_deck: `${who} drew from the deck.`,
-    draw_discard: `${who} took the top discard.`,
-    replace_self: `${who} swapped the drawn card into ${own} hand.`,
-    discard_drawn: `${who} threw the drawn card away.`,
-    peek_self: `${who} peeked at one of ${own} own cards.`,
-    peek_opponent: `${who} peeked at one of ${other} cards.`,
-    blind_swap: `${who} traded cards without looking.`,
-    king_swap: `${who} traded cards, then looked at both.`,
-    call_cambio: `${who} knocked. One last turn!`,
+  const [text, cards] = {
+    draw_deck: [`${who} drew from the deck.`, [null]],
+    draw_discard: [`${who} took the top discard.`, [before.discard_top]],
+    replace_self: [`${who} swapped out one of ${own} cards.`, [next.discard_top]],
+    discard_drawn: [`${who} threw the drawn card away.`, [next.discard_top]],
+    peek_self: [`${who} peeked at one of ${own} own cards.`, [null]],
+    peek_opponent: [`${who} peeked at one of ${other} cards.`, [null]],
+    blind_swap: [`${who} traded cards without looking.`, [null, null]],
+    king_swap: [`${who} traded cards, then looked at both.`, [null, null]],
+    call_cambio: [`${who} knocked. One last turn!`, []],
   }[kind];
+  return { text, cards };
 }
 
 /**
@@ -114,7 +120,7 @@ export function useGame() {
       const hand = mine ? "held" : "opp-held";
       const moving = { ...next, drawn_card: null, phase: "moving" };
 
-      setLog((all) => [describe(event, bot), ...all].slice(0, 40));
+      setLog((all) => [describe(event, bot, before), ...all].slice(0, 40));
 
       const land = () => {
         setFlights([]);
@@ -180,6 +186,7 @@ export function useGame() {
       show(next);
       if (kind === "call_cambio") {
         setKnock(true);
+        smash();
         await wait(1400);
         setKnock(false);
       } else {
@@ -271,7 +278,7 @@ export function useGame() {
         );
         setFlights([]);
         setHidden([]);
-        setLog(["Two cards are yours to memorize."]);
+        setLog([{ text: "Two cards are yours to memorize.", cards: [null, null] }]);
         await flash(["me-0", "me-1"], 4500);
         return state;
       }),

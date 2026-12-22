@@ -16,9 +16,12 @@
   --pink-light: #ffa6db;
   --lilac-dark: #ebc3f7;
 
-  /* card size */
-  --ch: clamp(66px, 12.4svh, 128px);
-  --cw: calc(var(--ch) * 0.72);
+  /* Spacing around the page and the top bar */
+  --edge: 20px; /* page edge to buttons and table */
+  --gap: 16px; /* between buttons */
+  --bar-h: 36px; /* every button in the bar */
+  --help-w: 116px;
+  --vol-w: 55px;
   color-scheme: light;
   color: var(--ink);
   background: var(--sand);

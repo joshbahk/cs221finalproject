@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export function Dialog({ title, onClose, children }) {
+export function Dialog({ title, className = "", onClose, children }) {
   const ref = useRef(null);
   const heading = useRef(null);
   useEffect(() => {
@@ -13,7 +13,7 @@ export function Dialog({ title, onClose, children }) {
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={`dialog ${className}`}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();

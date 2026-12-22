@@ -4,10 +4,13 @@ import { readCard } from "./cards";
 import { Card } from "./components/Card";
 import { Dialog } from "./components/Dialog";
 import { Flight } from "./components/Flight";
+import { VolumeButton } from "./components/VolumeButton";
 import { GameOver } from "./components/GameOver";
 import { Hand } from "./components/Hand";
 import { HelpPanel } from "./components/HelpPanel";
 import { Lobby } from "./components/Lobby";
+import { MiniCards } from "./components/MiniCards";
+import { Pixel } from "./components/Pixel";
 import { Face } from "./components/Face";
 import { Spot } from "./components/Spot";
 import { useGame } from "./useGame";
@@ -18,7 +21,7 @@ const spotIndex = (spot) => Number(spot.split("-")[1]);
 function instruction({ busy, thinking, shown, log, bot, legal, pick }) {
   if (thinking) return `${bot} is thinking...`;
   if (shown.length) return "Memorize it! Tap a card when you're ready.";
-  if (busy) return log[0] ?? "";
+  if (busy) return log[0]?.text ?? "";
   const can = (kind) => legal.some((a) => a.kind === kind);
   if (can("draw_deck") || can("draw_discard"))
     return can("call_cambio")
@@ -33,10 +36,10 @@ function instruction({ busy, thinking, shown, log, bot, legal, pick }) {
   return `Trade: drag one of your cards onto one of ${bot}'s.`;
 }
 
-export default function App() {
+function Game() {
   const g = useGame();
   const [agent, setAgent] = useState("random");
-  const [panel, setPanel] = useState(null); // help | log | leave
+  const [panel, setPanel] = useState(null); // log | leave
   const [pick, setPick] = useState({});
   const [openHand, setOpenHand] = useState(false);
 
@@ -49,14 +52,11 @@ export default function App() {
       </main>
     );
 
-  const help = panel === "help" && <HelpPanel onClose={() => setPanel(null)} />;
-
   if (g.phase === "lobby")
     return (
       <>
-        <Lobby agent={agent} onChange={setAgent} onDeal={g.deal} onHelp={() => setPanel("help")} busy={g.busy} />
+        <Lobby agent={agent} onChange={setAgent} onDeal={g.deal} busy={g.busy} />
         {g.error && <p className="toast" role="alert">{g.error}</p>}
-        {help}
       </>
     );
 
@@ -121,79 +121,82 @@ export default function App() {
       ? (target, rect) => play(moveFor(spot), rect)
       : undefined;
 
+  const cardsLabel = openHand ? "Hide cards I know" : "Show cards I know";
   const knock = find("call_cambio");
   const leave = () => (game.done ? g.openLobby() : setPanel("leave"));
 
   return (
     <div className={`table ${g.knock ? "table--knock" : ""}`}>
       <header className="bar">
-        <h1 className="title title--small">Cambio</h1>
-        <label className="toggle">
-          <input type="checkbox" checked={openHand} onChange={(e) => setOpenHand(e.target.checked)} />
-          Show cards I know
-        </label>
+        <h1 className="title title--small">
+          <button type="button" className="btn btn--main brand" aria-label="Cambio, new game" title="New game" onClick={leave} disabled={busy}>
+            Cambio
+            <Pixel art="restart" />
+          </button>
+        </h1>
+        <button type="button" className="btn icon bar-cards" aria-label={cardsLabel} title={cardsLabel} onClick={() => setOpenHand(!openHand)}>
+          <Pixel art={openHand ? "cardUp" : "cardDown"} />
+        </button>
         <button type="button" className="btn" onClick={() => setPanel("log")}>Moves</button>
-        <button type="button" className="btn" onClick={() => setPanel("help")}>Help</button>
-        <button type="button" className="btn" onClick={leave} disabled={busy}>New game</button>
       </header>
 
       <main className="felt">
-        <section className="side" aria-label={`${bot}'s cards`}>
-          <div className="player">
-            <Face bot={game.agent} active={g.thinking} className="player-face" />
-            <span className="player-name">{bot}</span>
-          </div>
-          <Hand owner="opp" cards={theirs} known={view.opponent_cards} up={isUp(theirs)} hidden={hidden}
-            lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.opp}
-            onTap={tap} onDrop={trading ? dropTrade : undefined} />
-          <div className="bot-held" data-spot="opp-held">
-            {g.botHeld && <Card card={g.botHeld.card} up={!!g.botHeld.card} />}
-          </div>
-        </section>
-
-        {done ? (
-          <GameOver scores={game.scores} bot={bot} onAgain={() => g.deal(game.agent)} onLobby={g.openLobby} />
-        ) : (
-          <section className="middle" aria-label="Deck and discard pile">
-            <div className="pile">
-              <Spot id="deck" label={`Deck, ${view.deck_size} cards`} className="deck" active={active("deck") && !trading}
-                onTap={() => tap("deck")} onDrop={pull("deck")}>
-                {view.deck_size > 0 && <Card />}
-              </Spot>
-              <span className="pile-name">Deck {view.deck_size}</span>
+        <div className="play">
+          <section className="side" aria-label={`${bot}'s cards`}>
+            <div className="player">
+              <Face bot={game.agent} active={g.thinking} className="player-face" />
+              <span className="player-name">{bot}</span>
             </div>
-            <div className="pile">
-              <Spot id="held" label={held ? `You are holding the ${readCard(held).name}` : "Your drawn card goes here"}
-                className={held ? "holding" : "holding holding--empty"} active={!!held && !busy}
-                onDrop={held && !busy ? dropHeld : undefined}>
-                {held && <Card card={held} up />}
-              </Spot>
-              <span className="pile-name">{held ? "In your hand" : ""}</span>
-            </div>
-            <div className="pile">
-              <Spot id="discard" label={view.discard_top ? `Discard pile, ${readCard(view.discard_top).name}` : "Discard pile, empty"}
-                active={active("discard") && !trading} onTap={() => tap("discard")} onDrop={pull("discard")}>
-                {view.discard_top && <Card card={view.discard_top} up />}
-              </Spot>
-              <span className="pile-name">Discard</span>
+            <Hand owner="opp" cards={theirs} known={view.opponent_cards} up={isUp(theirs)} hidden={hidden}
+              lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.opp}
+              onTap={tap} onDrop={trading ? dropTrade : undefined} />
+            <div className="bot-held" data-spot="opp-held">
+              {g.botHeld && <Card card={g.botHeld.card} up={!!g.botHeld.card} />}
             </div>
           </section>
-        )}
 
-        <section className="side" aria-label="Your cards">
-          <div className="player">
-            <span className="player-name">You</span>
-          </div>
-          <Hand owner="me" cards={mine} known={view.my_cards} up={isUp(mine)} hidden={hidden}
-            lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.me}
-            onTap={tap} onDrop={trading ? dropTrade : undefined} />
-          <button type="button" className="btn knock" disabled={!knock} onClick={() => play(knock)}>
-            Knock
-          </button>
-        </section>
+          <section className="middle" aria-label="Deck and discard pile">
+              <div className="pile">
+                <Spot id="deck" label={`Deck, ${view.deck_size} cards`} className="deck" active={active("deck") && !trading}
+                  onTap={() => tap("deck")} onDrop={pull("deck")}>
+                  {view.deck_size > 0 && <Card />}
+                </Spot>
+                <span className="pile-name">Deck {view.deck_size}</span>
+              </div>
+              <div className="pile">
+                <Spot id="held" label={held ? `You are holding the ${readCard(held).name}` : "Your drawn card goes here"}
+                  className={held ? "holding" : "holding holding--empty"} active={!!held && !busy}
+                  onDrop={held && !busy ? dropHeld : undefined}>
+                  {held && <Card card={held} up />}
+                </Spot>
+                <span className="pile-name">{held ? "In your hand" : ""}</span>
+              </div>
+              <div className="pile">
+                <Spot id="discard" label={view.discard_top ? `Discard pile, ${readCard(view.discard_top).name}` : "Discard pile, empty"}
+                  active={active("discard") && !trading} onTap={() => tap("discard")} onDrop={pull("discard")}>
+                  {view.discard_top && <Card card={view.discard_top} up />}
+                </Spot>
+                <span className="pile-name">Discard</span>
+              </div>
+            </section>
+
+          <section className="side" aria-label="Your cards">
+            <div className="player">
+              <span className="player-name">You</span>
+            </div>
+            <Hand owner="me" cards={mine} known={view.my_cards} up={isUp(mine)} hidden={hidden}
+              lifted={g.lifted} active={(s) => shown.includes(s) || trading || !!moveFor(s)} picked={pick.me}
+              onTap={tap} onDrop={trading ? dropTrade : undefined} />
+            <button type="button" className="btn knock" disabled={!knock} onClick={() => play(knock)}>
+              Knock
+            </button>
+          </section>
+        </div>
       </main>
 
-      {!done && (
+      {done ? (
+        <GameOver scores={game.scores} bot={bot} onAgain={() => g.deal(game.agent)} onLobby={g.openLobby} />
+      ) : (
         <p className="prompt" role="status">
           {instruction({ busy, thinking: g.thinking, shown, log: g.log, bot, legal, pick })}
         </p>
@@ -210,11 +213,17 @@ export default function App() {
           <button type="button" className="btn" onClick={g.clearError}>OK</button>
         </p>
       )}
-      {help}
       {panel === "log" && (
         <Dialog title="Moves so far" onClose={() => setPanel(null)}>
           {g.log.length === 0 && <p>Nothing yet. New moves will show up here.</p>}
-          <ol className="log" reversed>{g.log.map((line, i) => <li key={g.log.length - i}>{line}</li>)}</ol>
+          <ol className="rows">
+            {g.log.map(({ text, cards }, i) => (
+              <li key={g.log.length - i}>
+                {cards.length > 0 ? <MiniCards cards={cards} /> : <span />}
+                <span>{text}</span>
+              </li>
+            ))}
+          </ol>
           <button type="button" className="btn btn--main" onClick={() => setPanel(null)}>Close</button>
         </Dialog>
       )}
@@ -228,5 +237,20 @@ export default function App() {
         </Dialog>
       )}
     </div>
+  );
+}
+
+/** The corner buttons live outside the screens, so they stay put when those change. */
+export default function App() {
+  const [help, setHelp] = useState(false);
+  return (
+    <>
+      <div className="corner">
+        <button type="button" className="btn corner-help" onClick={() => setHelp(true)}>How to play</button>
+        <VolumeButton />
+      </div>
+      <Game />
+      {help && <HelpPanel onClose={() => setHelp(false)} />}
+    </>
   );
 }

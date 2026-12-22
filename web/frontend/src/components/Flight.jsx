@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { paper } from "../sounds";
 import { Card } from "./Card";
 
 const EASE = "cubic-bezier(.3,.9,.35,1)";
@@ -28,6 +29,7 @@ export function Flight({ from, to, card, startUp = false, endUp = false, ms = 44
       ],
       options,
     );
+    const hush = paper(startUp === endUp ? "slide" : "flip", delay + ms * 0.2);
     path.onfinish = onLand;
     // Browsers can pause animations in hidden tabs; never leave the game stuck.
     const backup = setTimeout(onLand, ms + delay + 400);
@@ -35,6 +37,7 @@ export function Flight({ from, to, card, startUp = false, endUp = false, ms = 44
       clearTimeout(backup);
       path.cancel();
       turn.cancel();
+      hush();
     };
   }, [from, to, startUp, endUp, ms, delay, arc, onLand]);
 
